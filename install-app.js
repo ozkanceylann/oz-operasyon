@@ -15,7 +15,7 @@
     const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     const dialog=document.createElement('dialog');dialog.id='installAppHelp';dialog.setAttribute('aria-labelledby','installAppHelpTitle');
     const image=document.createElement('img');image.src='/icons/siparis-operasyon-192.png';image.alt='';image.width=64;image.height=64;
-    const title=document.createElement('h2');title.id='installAppHelpTitle';title.textContent='Sipariş Operasyon';
+    const title=document.createElement('h2');title.id='installAppHelpTitle';title.textContent='ozyazilimV2';
     const text=document.createElement('p');text.textContent=ios?'Paylaş menüsünü açın → Ana Ekrana Ekle → Ekle. Uygulama, paket simgesiyle ana ekranınızda görünecek.':'Tarayıcının ⋮ menüsünü açın → Uygulamayı yükle veya Ana ekrana ekle → Yükle / Ekle.';
     const close=document.createElement('button');close.type='button';close.textContent='Tamam';close.addEventListener('click',()=>dialog.close());
     dialog.append(image,title,text,close);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();

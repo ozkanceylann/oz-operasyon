@@ -1,7 +1,7 @@
 {
   "id": "/index.html",
-  "name": "Sipariş Operasyon",
-  "short_name": "Sipariş Operasyon",
+  "name": "ozyazilimV2",
+  "short_name": "ozyazilimV2",
   "description": "Sipariş hazırlama, kargolama ve kargo takibi.",
   "lang": "tr",
   "start_url": "/index.html",

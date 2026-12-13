@@ -6,7 +6,7 @@
 
 
 
-  <title>Sipariş Operasyon</title>
+  <title>ozyazilimV2</title>
 
   <!-- ✔ FAVICON DÜZELTİLDİ -->
 
@@ -34,14 +34,14 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/siparis-operasyon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/siparis-operasyon-192.png">
-  <meta name="application-name" content="Sipariş Operasyon">
+  <meta name="application-name" content="ozyazilimV2">
   <meta name="theme-color" content="#142219">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Sipariş Operasyon">
+  <meta name="apple-mobile-web-app-title" content="ozyazilimV2">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="/install-app.css?v=20261016-pwa-52">
-  <script src="/install-app.js?v=20261204-cargo-stepper-1" defer></script>
+  <script src="/install-app.js?v=ozyazilimV2" defer></script>
   <script src="mobile-navigation.js?v=20261025-label-cancel-115" defer></script>
   <link rel="stylesheet" href="theme.css?v=20261121-web-orders-94">
 <link rel="stylesheet" href="order-receipts.css">
@@ -349,7 +349,7 @@ document.getElementById("orderModal").addEventListener("click", function(e){
       const brandTitle = document.getElementById("brandTitle");
       const brandName = document.createElement("span");
       brandName.className = "brand-name";
-      brandName.textContent = CONFIG.brandName.charAt(0).toLocaleUpperCase("tr-TR") + CONFIG.brandName.slice(1);
+      brandName.textContent = CONFIG.brandName;
       const brandCaption = document.createElement("span");
       brandCaption.className = "brand-caption";
       brandCaption.textContent = "Sipariş Sistemi";
