@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>Raporlar</title>
+
+  <!-- CONFIG -->
+  <script src="config.js"></script>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="style.css?v=20261019-direct-cargo-green-83" />
+
+  <!-- SUPABASE & CHARTS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
+  <style>
+    .report-card{
+      background:#fff;padding:20px;border-radius:12px;
+      box-shadow:0 2px 8px rgba(0,0,0,.12);flex:1;min-width:220px
+    }
+    .report-card h3{margin:0;font-size:16px}
+    .report-card .value{margin-top:8px;font-size:24px;font-weight:700}
+    .toolbar{
+      background:#fff;padding:16px;border-radius:12px;
+      box-shadow:0 2px 8px rgba(0,0,0,.12);
+      margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap;
+      align-items:center
+    }
+    select, input[type="date"]{
+      padding:10px;border:1px solid #ccc;border-radius:8px
+    }
+
+    .report-extra-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:24px 0}
+    .report-chart-card{min-width:0;background:#fff;border:1px solid #dce5df;border-radius:14px;padding:18px}
+    .report-chart-card h3{font-size:16px;margin:0 0 6px;color:#355745}
+    .report-chart-card p{font-size:12px;line-height:1.5;color:#718176;margin:0 0 14px}
+    .report-chart-area{position:relative;height:300px;min-width:0}
+    .report-chart-area[data-chart-error]::after{content:attr(data-chart-error);color:#8d4242;font-size:13px}
+    .orders-page .report-people-summary .orders-table { background:var(--ui-card); }
+    .orders-page .report-people-summary caption { text-align:left; color:#c4d3be; font-size:16px; font-weight:700; padding:0 0 16px; }
+    .orders-page .orders-table #peopleSummary tr,
+    .orders-page .orders-table #peopleSummary tr:nth-child(even) { background:var(--ui-card); }
+    .orders-page .orders-table #peopleSummary td { color:var(--ui-ink); background:transparent; border-color:var(--ui-line); }
+    .orders-page .orders-table #peopleSummary tr:hover td { background:#304c37 !important; }
+    .orders-page .report-people-summary p { color:var(--ui-muted); font-size:12px; line-height:1.5; margin:14px 0 0; }
+    .orders-page .orders-table #weekdaySummary tr,
+    .orders-page .orders-table #weekdaySummary tr:nth-child(even) { background:var(--ui-card); }
+    .orders-page .orders-table #weekdaySummary td { color:var(--ui-ink); background:transparent; border-color:var(--ui-line); }
+    .report-product-summary,.report-unmatched-summary{margin-top:18px;overflow-x:auto}
+    .report-product-summary>summary,.report-unmatched-summary>summary{cursor:pointer;padding:12px 0;border-top:1px solid var(--ui-line);color:var(--ui-ink);font-size:14px;font-weight:700}
+    .report-unmatched-summary{margin-top:4px}
+    .report-product-table{width:100%;border-collapse:collapse;font-size:13px}
+    .report-product-table th,.report-product-table td{padding:8px;text-align:left;border-bottom:1px solid var(--ui-line);color:var(--ui-ink)}
+    .report-product-table th:last-child,.report-product-table td:last-child{text-align:right;white-space:nowrap}
+    .report-unmatched-summary p{font-size:12px;color:var(--ui-muted);margin:4px 0 8px}
+    #reportMore[hidden]{display:none}
+    @media(max-width:800px){.report-extra-grid{grid-template-columns:minmax(0,1fr)}}
+  </style>
+<script src="cargo-weights.js?v=20261014-kg-plus-33"></script>
+  <script src="mobile-navigation.js?v=20261019-mobile-bottom-nav-78" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261020-all-press-feedback-92">
+<link rel="stylesheet" href="viewport-lock.css?v=20261025-fixed-screen-1">
+<script src="viewport-lock.js?v=20261025-fixed-screen-1"></script>
+</head>
+<body class="orders-page">
+  <button class="mobile-menu-btn" onclick="toggleMenu()" aria-label="Menüyü aç veya kapat">☰</button>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <img id="brandLogo" class="sidebar-logo" alt="Logo">
+      <div id="brandTitle" class="sidebar-title"></div>
+    </div>
+
+    <ul class="menu">
+      <li onclick="window.location='index.html?tab=bekleyen'">Bekleyen</li>
+      <li onclick="window.location='index.html?tab=hazirlandi'">Hazırlandı</li>
+      <li onclick="window.location='index.html?tab=kargolandi'">Kargolandı</li>
+      <li onclick="window.location='index.html?tab=tamamlandi'">Tamamlananlar</li>
+      <li onclick="window.location='index.html?tab=sorunlu'">Sorunlu</li>
+      <li onclick="window.location='index.html?tab=iptal'">İptal</li>
+      <li class="active">Raporlar</li>
+    </ul>
+
+    <button class="btn-danger" onclick="reportLogout()">Çıkış Yap</button>
+  </aside>
+
+  <div class="content-area">
+
+    <header class="page-header"><div><p class="page-eyebrow">SİPARİŞ YÖNETİMİ</p><h1>Raporlar</h1></div></header><p id="reportStatus" role="status" aria-live="polite"></p>
+
+    <!-- FİLTRE ARAÇLARI -->
+    <div class="toolbar">
+      <label><b>Başlangıç:</b></label><input type="date" id="startDate"/>
+      <label><b>Bitiş:</b></label><input type="date" id="endDate"/>
+
+      <label><b>Durum:</b></label>
+      <select id="statusSel">
+        <option value="">Hepsi</option>
+        <option>Bekliyor</option>
+        <option>Hazırlandı</option>
+        <option>Kargolandı</option>
+        <option>Tamamlandı</option>
+        <option>Sorunlu</option>
+        <option value="Geri geliyor">Geri geliyor</option>
+        <option>İptal</option>
+      </select>
+
+      <button class="btn-primary" onclick="loadReport()">Raporla</button>
+      <button class="btn-secondary" onclick="exportExcel()">Excel İndir</button>
+      <button class="btn-close" onclick="window.location='index.html'">Geri</button>
+    </div>
+
+    <div id="summaryCards" style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px;"></div>
+
+    <div class="report-panel">
+      <h3>📈 Günlük Sipariş ve Parça</h3>
+      <div class="report-chart-area"><canvas id="dailyChart" aria-label="Günlük sipariş ve parça sayısı" role="img"></canvas></div>
+    </div>
+
+    <div class="report-panel">
+      <h3>Siparişi alan kişiler · Sipariş ve parça</h3>
+      <div class="report-chart-area"><canvas id="salesByTel" aria-label="Siparişi alan kişiler" role="img"></canvas></div>
+    </div>
+
+
+    <div class="report-panel">
+      <h3>Kişi bazlı ciro</h3>
+      <p>Seçilen tarih ve durum filtresi · İptal dışındaki sipariş tutarlarıdır; tahsilat değildir.</p>
+      <div class="report-chart-area"><canvas id="revenueByPerson" aria-label="Kişi bazlı ciro, TL" role="img"></canvas></div>
+    </div>
+    <div class="table-wrapper report-panel report-people-summary">
+      <table class="orders-table"><caption>Kişi bazlı satış özeti</caption>
+        <thead><tr><th>Kişi</th><th>Sipariş</th><th>Parça</th><th>Ciro (TL)</th></tr></thead>
+        <tbody id="peopleSummary"></tbody>
+      </table>
+      <p>Sipariş ve parça sayıları seçilen filtredeki tüm kayıtları kapsar. Ciroya iptal edilen siparişler dahil değildir.</p>
+    </div>
+    <section class="report-panel report-weekday-summary">
+      <h3>Haftanın günlerine göre sipariş</h3>
+      <p>Seçilen tarih ve durum filtresindeki sipariş sayısı ile parça adedi. Ciro iptal siparişlerini kapsamaz.</p>
+      <div class="report-chart-area"><canvas id="weekdayChart" aria-label="Haftanın günlerine göre sipariş ve parça sayısı" role="img"></canvas></div>
+      <div class="table-wrapper"><table class="orders-table"><thead><tr><th>Gün</th><th>Sipariş</th><th>Parça</th><th>Ciro (TL)</th></tr></thead><tbody id="weekdaySummary"></tbody></table></div>
+    </section>
+    <section class="report-extra-grid" aria-label="Ek satış raporları">
+      <article class="report-chart-card"><h3>En çok satılan ürünler</h3><p>İptal dışındaki kayıtlarda standart ürün gruplarına göre toplam ürün adedi. Farklı 3’lü paket içerikleri tek ürün sayılır.</p><div class="report-chart-area"><canvas id="productChart" aria-label="En çok satılan ürün adedi" role="img"></canvas></div><details class="report-product-summary"><summary>Standart ürün toplamları</summary><div id="productSummary"></div></details><details class="report-unmatched-summary" hidden><summary>Eşleşmeyen ürün yazımları</summary><div id="unmatchedProductSummary"></div></details></article>
+      <article class="report-chart-card"><h3>Sipariş durumları</h3><p>Seçili dönemin durum dağılımı.</p><div class="report-chart-area"><canvas id="statusChart" aria-label="Sipariş durumları" role="img"></canvas></div></article>
+      <article class="report-chart-card"><h3>En çok sipariş gelen şehirler</h3><p>İlk 10 şehir · sipariş sayısı.</p><div class="report-chart-area"><canvas id="cityChart" aria-label="Şehirlere göre siparişler" role="img"></canvas></div></article>
+      <article class="report-chart-card"><h3>Günlük sipariş tutarı</h3><p>İptal dışındaki sipariş tutarları; tahsilat bilgisi değildir.</p><div class="report-chart-area"><canvas id="amountChart" aria-label="Günlük sipariş tutarı" role="img"></canvas></div></article>
+    </section>
+    <div class="table-wrapper">
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>İsim</th>
+            <th>Tutar</th>
+            <th>Durum</th>
+            <th>Tarih</th>
+            <th>Sipariş Alan</th>
+          </tr>
+        </thead>
+        <tbody id="reportTable"></tbody>
+      </table>
+    </div>
+    <button type="button" id="reportMore" class="btn-load-more" hidden>50 sipariş daha göster</button>
+  </div>
+
+
+
+<div id="orderModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="reportDetailTitle"><div class="modal-content"><h2 id="reportDetailTitle">Sipariş Detayı</h2><div id="orderDetails"></div><div class="modal-btns"><button id="reportDetailClose" class="btn-close" onclick="closeReportDetail()">Kapat</button></div></div></div>
+<!-- ===================== -->
+<!--   RAPOR SCRIPTİ       -->
+<!-- ===================== -->
+<script>
+(async ()=>{
+  await window.waitConfig();
+
+  document.getElementById("brandLogo").src = CONFIG.logo;
+  const brandTitle = document.getElementById("brandTitle");
+      const brandName = document.createElement("span");
+      brandName.className = "brand-name";
+      brandName.textContent = CONFIG.brandName.charAt(0).toLocaleUpperCase("tr-TR") + CONFIG.brandName.slice(1);
+      const brandCaption = document.createElement("span");
+      brandCaption.className = "brand-caption";
+      brandCaption.textContent = "Sipariş Sistemi";
+      brandTitle.replaceChildren(brandName, brandCaption);
+
+  const TABLE = CONFIG.table;
+  const db = supabase.createClient(
+    "https://jarsxtpqzqzhlshpmgot.supabase.co",
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImphcnN4dHBxenF6aGxzaHBtZ290Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIyODExMTcsImV4cCI6MjA3Nzg1NzExN30.98oYONSkb8XSDrfGW2FxhFmt2BLB5ZRo3Ho50GhZYgE"
+  );
+
+  await window.requireSession(db);
+  const chartInstances = new Map();
+  let chartSpecs = new Map(), chartLoader = null, chartRevision = 0;
+  let tableLimit = 50;
+  const takerNames = new Map();
+  let reportRequest = 0;
+  let lastRows=[];
+
+
+  function phoneKey(value) {
+    const d=String(value??"").replace(/\D/g,"");
+    return d.length===10?"90"+d:d.length===11&&d.startsWith("0")?"90"+d.slice(1):d;
+  }
+  function takerLabel(row) {
+    const source=String(row.siparis_tel||row.siparis_alan||"").trim();
+    const saved=takerNames.get(phoneKey(source));
+    if(saved)return saved;
+    const name=String(row.siparis_alan||"").trim();
+    return name || row.siparis_tel || "Tanımsız";
+  }
+  const takerLoad=db.from("gazi_order_takers").select("phone,display_name").then(({data,error})=>{
+    if(error)throw error;
+    for(const row of data||[])if(row.display_name)takerNames.set(row.phone,row.display_name);
+  }).catch(error=>{console.error("Kişi tanımları:",error);document.getElementById("reportStatus").textContent="Kişi isimleri yüklenemedi.";});
+
+  function escapeReport(value) { return String(value??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
+  function parseAmount(value) {
+    let text=String(value??"").replace(/[^0-9,.-]/g,"");
+    if(text.includes(","))text=text.replace(/\./g,"").replace(",",".");
+    else if(/^\d{1,3}(\.\d{3})+$/.test(text))text=text.replace(/\./g,"");
+    const amount=Number(text); return Number.isFinite(amount)?amount:0;
+  }
+  let detailTrigger=null;
+  function closeReportDetail(){
+    detailRequest++;
+    document.getElementById("orderModal").style.display="none";
+    detailTrigger?.focus();
+  }
+  let detailRequest=0;
+  async function openReportDetail(orderNo,trigger) {
+    const request=++detailRequest;
+    const {data:order,error}=await db.from(TABLE).select("*").eq("siparis_no",Number(orderNo)).single();
+    if(request!==detailRequest)return;
+    if(error||!order){document.getElementById("reportStatus").textContent="Sipariş detayı yüklenemedi.";return;}
+    detailTrigger=trigger;
+    const root=document.getElementById("orderDetails");root.replaceChildren();
+    const grid=document.createElement("div");grid.className="report-detail-grid";
+    const groups=[
+      ["Müşteri ve İletişim",[["İsim","ad_soyad"],["Müşteri No","musteri_no"],["Telefon","musteri_tel"]]],
+      ["Sipariş Bilgileri",[["Sipariş No","siparis_no"],["Sipariş Alan","siparis_alan"],["Sipariş Telefonu","siparis_tel"],["Tarih","tarih"],["Durum","kargo_durumu"]]],
+      ["Adres",[["Adres","adres"],["Şehir","sehir"],["İlçe","ilce"]]],
+      ["Ürün ve Ödeme",[["Ürün","urun_bilgisi"],["Kargo Adedi","kargo_adet"],["KG","kargo_kg"],["Tutar","toplam_tutar"],["Ödeme","odeme_sekli"],["Kargo Kodu","kargo_takip_kodu"]]],
+      ["Not",[["","notlar"]]]
+    ];
+    for(const [title,fields] of groups){
+      const group=document.createElement("section");group.className="detail-group"+(title==="Not"?" full-row":"");
+      const heading=document.createElement("div");heading.className="detail-title";heading.textContent=title;group.append(heading);
+      for(const [label,key] of fields) {
+        const row=document.createElement("div");row.className="detail-item";
+        const b=document.createElement("b");b.textContent=label?label+": ":"";
+        row.append(b,document.createTextNode(String(key==="siparis_alan" ? takerLabel(order) : key==="kargo_kg" ? CargoWeights.display(order.kargo_kg,order.kargo_adet) : order[key]??"—")));group.append(row);
+      }
+      grid.append(group);
+    }
+    root.append(grid);document.getElementById("orderModal").style.display="flex";
+    document.getElementById("reportDetailClose").focus();
+  }
+  document.getElementById("reportTable").addEventListener("click",event=>{
+    const button=event.target.closest("[data-order]");if(button)openReportDetail(button.dataset.order,button);
+  });
+  window.closeReportDetail=closeReportDetail;
+  document.getElementById("orderModal").addEventListener("click",event=>{if(event.target.id==="orderModal")closeReportDetail();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeReportDetail();});
+  window.reportLogout=async ()=>{
+    const {error}=await db.auth.signOut({scope:"local"});
+    if(error){document.getElementById("reportStatus").textContent="Çıkış yapılamadı. Yeniden deneyin.";return;}
+    ["session","firma","rol","print_order"].forEach(key=>localStorage.removeItem(key));
+    location.href="login.html";
+  };
+
+
+
+  /* ==============================
+        RAPOR YÜKLEME
+  ============================== */
+
+  async function loadReport(){
+    const request = ++reportRequest;
+    const s = document.getElementById("startDate").value;
+    const e = document.getElementById("endDate").value;
+    const st = document.getElementById("statusSel").value;
+    const status = document.getElementById("reportStatus");
+    if (s && e && s > e) { status.textContent = "Başlangıç tarihi bitişten sonra olamaz."; return; }
+    status.textContent = "Rapor hazırlanıyor…";
+    lastRows = []; renderReport([]);
+    try {
+      const rows = [], size = 500;
+      for (let offset = 0;;offset += size) {
+        const statusBaseFilter = st
+          ? "kargo_durumu.is.null,kargo_durumu.neq.Silindi"
+          : "kargo_durumu.is.null,and(kargo_durumu.neq.Silindi,kargo_durumu.neq.İptal)";
+        let q = db.from(TABLE).select("siparis_no,ad_soyad,toplam_tutar,kargo_durumu,tarih,siparis_alan,siparis_tel,kargo_adet,urun_bilgisi,sehir,shipmentStatusCode,isDelivered")
+          .or(statusBaseFilter);
+        if(s) q=q.gte("tarih", s);
+        if(e) {
+          const next = new Date(e+"T12:00:00"); next.setDate(next.getDate()+1);
+          q=q.lt("tarih",formatDate(next));
+        }
+        if(st==="Tamamlandı") q=q.or("shipmentStatusCode.eq.5,isDelivered.eq.true");
+        else if(st==="Sorunlu") q=q.in("shipmentStatusCode",[6,7]).eq("isDelivered",false);
+        else if(st==="Geri geliyor") q=q.or("shipmentStatusCode.eq.7,and(shipmentStatusCode.is.null,or(shipmentStatus.eq.Geri_Geliyor,shipmentStatus.eq.Geri Geliyor))");
+        else if(st) q=q.eq("kargo_durumu",st);
+        const {data,error}=await q.order("tarih",{ascending:false}).order("siparis_no",{ascending:false}).range(offset,offset+size-1);
+        if(request!==reportRequest)return;
+        if(error)throw error;
+        rows.push(...(data||[]));
+        if(!data || data.length<size)break;
+      }
+      await takerLoad;
+      if(request!==reportRequest)return;
+      lastRows=rows; tableLimit=50; renderReport(rows);
+      status.textContent=rows.length+" sipariş · Müşteri adına tıklayarak ayrıntıları açın.";
+    } catch(error) { if(request!==reportRequest)return; console.error(error); status.textContent="Rapor yüklenemedi. Yeniden deneyin."; }
+  }
+
+
+  /* ==============================
+        TABLO + ÖZET + GRAFİK
+  ============================== */
+
+  function renderReportTable(){
+    const table=document.getElementById("reportTable");
+    const visible=lastRows.slice(0,tableLimit);
+    table.innerHTML=visible.length ? visible.map(r=>`<tr>
+      <td>${Number(r.siparis_no)}</td>
+      <td><button class="report-customer" data-order="${Number(r.siparis_no)}">${escapeReport(r.ad_soyad)}</button></td>
+      <td>${escapeReport(r.toplam_tutar)} TL</td><td>${escapeReport(r.kargo_durumu)}</td>
+      <td>${escapeReport((r.tarih||"").substring(0,10))}</td><td>${escapeReport(takerLabel(r))}</td>
+    </tr>`).join("") : '<tr><td colspan="6">Kayıt yok</td></tr>';
+    document.getElementById("reportMore").hidden=lastRows.length<=tableLimit;
+  }
+  document.getElementById("reportMore").onclick=()=>{tableLimit+=50;renderReportTable();};
+
+  function renderReport(rows){
+    renderReportTable();
+    const total=rows.reduce((sum,r)=>sum+parseAmount(r.toplam_tutar),0);
+    const shipped=rows.filter(r=>r.kargo_durumu==="Kargolandı").length;
+    document.getElementById("summaryCards").innerHTML=`
+      <div class="report-card"><h3>Toplam Sipariş</h3><div class="value">${rows.length}</div></div>
+      <div class="report-card"><h3>Toplam Tutar</h3><div class="value">${total.toLocaleString("tr-TR")} TL</div></div>
+      <div class="report-card"><h3>Kargolanan</h3><div class="value">${shipped}</div></div>`;
+    buildCharts(rows);
+  }
+
+  function normalizeProductText(value){return String(value??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");}
+  function productLines(value){
+    let values=Array.isArray(value)?value.map(String):null;
+    const text=String(value??"").trim();
+    if(!values&&text){try{const parsed=JSON.parse(text);if(Array.isArray(parsed))values=parsed.map(String);}catch{}}
+    if(!values)values=text?[text]:[];
+    return values.flatMap(line=>String(line).replace(/(?<=\S)(?<!\b\d+\s*(?:adet|parça|parca|kova|bidon|paket|x|×))\s+(?=\d+(?:[.,]\d+)?\s*kg\b)/gi,"\n").split(/\n|;|\s+\+\s+/).map(x=>x.trim()).filter(Boolean));
+  }
+  const reportProduct=(code,name)=>({code,name});
+  const productMarker=/(?:(\d+)\s*(?:adet|parca|kova|bidon|paket|x|×)?\s*)?(zeyt[iİı]n\s*ya[ğg][ıi]?(?:numune)?(?![a-zçğıöşü])|\bya[ğg][ıi]?(?![a-zçğıöşü])|3\s*(?:lu|li)\s*(?:zeytin\s*)?paket(?:i)?|tursu\s*(?:paket(?:i)?)?|tanisma\s*paket(?:i)?|cekirdeksiz\s+uzum|kuru\s+uzum|sari\s+uzum|uzum|az\s*tuzlu|tuzsuz|hip(?:er|per)|eko|eco|biber\s+salcasi|domat\s+kirma|d\s+kirma|kirma|biberli|izgara|portakalli|limonlu|yaban\s+mersinli|pancarli|koy\s+kirma|uslu(?:\s+pembe)?\s+cizik|pembe\s+cizik|edremit\s+cizik|kokteyl|yesil|jumbo|mega\s+duble|duble|iri\s+teneke|kuru\s+sele|kalamata|zeytin\s+ezmesi|recel\s+paket(?:i)?|ceviz|badem|domates\s+salcasi|salca|gun\s+kurusu|kayisi|incir|yaprak)/gi;
+  const oliveOil=()=>reportProduct("R012","Zeytinyağı");
+  function markerProduct(term,line){
+    const t=normalizeProductText(term),n=normalizeProductText(line);
+    if(/^3\s*(?:lu|li)/.test(t))return reportProduct("P031","3’lü Zeytin Paketi");
+    if(/^(?:zeytin\s*)?yagi?(?:numune)?$/.test(t))return oliveOil();
+    if(t.includes("tanisma"))return reportProduct("P032","Tanışma Paketi");
+    if(t.includes("tursu"))return reportProduct("R003","Turşu Paketi");
+    if(t.includes("uzum"))return reportProduct("R002","Üzüm");
+    if(t.includes("tuzsuz"))return reportProduct("R004","Tuzsuz Siyah Zeytin");
+    if(t.includes("az tuzlu"))return reportProduct("P027","Az Tuzlu");
+    if(t.includes("hip"))return reportProduct("P026","Hiper");
+    if(t==="eko"||t==="eco")return reportProduct("P025","Eko");
+    if(t.includes("salca"))return reportProduct(t.includes("biber")?"P038":"P037",t.includes("biber")?"Biber Salçası":"Domates Salçası");
+    if(/^(?:biberli|domat|d kirma|kirma|izgara|portakalli|limonlu|yaban|pancarli|koy kirma|uslu|edremit|kokteyl|yesil)$/.test(t)||(/zeytin|kirma/.test(n)&&/yesil/.test(n)))return reportProduct("R001","Yeşil Zeytin Çeşitleri");
+    if(t.includes("jumbo"))return reportProduct("P028","Jumbo");
+    if(t.includes("mega")&&t.includes("duble"))return reportProduct("R005","Mega Duble");
+    if(t.includes("duble"))return reportProduct("R006","Duble");
+    if(t.includes("iri teneke"))return reportProduct("R007","İri Teneke");
+    if(t.includes("kuru sele"))return reportProduct("P017","Kuru Sele");
+    if(t.includes("kalamata"))return reportProduct("P019","Kalamata");
+    if(t.includes("ezmesi"))return reportProduct("P020","Zeytin Ezmesi");
+    if(t.includes("recel"))return reportProduct(n.includes("12")?"P034":"P033",n.includes("12")?"Reçel Paketi 12’li":"Reçel Paketi 6’lı");
+    if(t.includes("ceviz"))return reportProduct("P035","Ceviz");
+    if(t.includes("badem"))return reportProduct("P036","Badem");
+    if(t.includes("kayisi"))return reportProduct("P039","Kayısı");
+    if(t.includes("incir"))return reportProduct("P040","İncir");
+    if(t.includes("yaprak"))return reportProduct("R008","Yaprak");
+    if(t.includes("siyah")||n.includes("siyah"))return reportProduct("R009","Siyah Zeytin (Diğer)");
+    return null;
+  }
+  function classifyProductLine(line){
+    const n=normalizeProductText(line);
+    if(!n)return null;
+    if(/3\s*(?:lu|li)\s*(?:zeytin\s*)?paket/.test(n))return reportProduct("P031","3’lü Zeytin Paketi");
+    if(n.includes("tanisma paket"))return reportProduct("P032","Tanışma Paketi");
+    if(n.includes("tursu"))return reportProduct("R003","Turşu Paketi");
+    if(/\b(?:zeytin\s*)?yagi?(?:numune)?\b|\b(?:soguk sikim|sizma)\b/.test(n))return oliveOil();
+    if(n.includes("uzum"))return reportProduct("R002","Üzüm");
+    if(n.includes("az tuzlu"))return reportProduct("P027","Az Tuzlu");
+    if(n.includes("tuzsuz"))return reportProduct("R004","Tuzsuz Siyah Zeytin");
+    if(/\bhip(?:er|per)\b/.test(n))return reportProduct("P026","Hiper");
+    if(/\b(?:eko|eco)\b/.test(n))return reportProduct("P025","Eko");
+    if(n.includes("sele")&&n.includes("kampanya"))return reportProduct("R010","Kampanyalı Sele");
+    if(n.includes("kampanya")&&(n.includes("siyah")||n.includes("zeytin")))return reportProduct("R011","Kampanyalı Siyah Zeytin · Fiyatı Belirsiz");
+    if(n.includes("biber salcasi"))return reportProduct("P038","Biber Salçası");
+    if(n.includes("domates salcasi"))return reportProduct("P037","Domates Salçası");
+    const greenTerms=["biberli","domat","kirma","izgara","portakalli","limonlu","yaban mersinli","pancarli","koy kirma","uslu","pembe cizik","edremit cizik","kokteyl"];
+    if(n.includes("yesil")||(!n.includes("siyah")&&greenTerms.some(term=>n.includes(term))))return reportProduct("R001","Yeşil Zeytin Çeşitleri");
+    const marker=productMarker.exec(n);productMarker.lastIndex=0;
+    if(marker)return markerProduct(marker[2],n);
+    if(n.includes("siyah gemlik")||n.includes("gemlik siyah"))return reportProduct("P021","Siyah Gemlik");
+    if(n.includes("jumbo"))return reportProduct("P028","Jumbo");
+    if(n.includes("mega")&&n.includes("duble"))return reportProduct("R005","Mega Duble");
+    if(n.includes("duble"))return reportProduct("R006","Duble");
+    if(n.includes("iri teneke"))return reportProduct("R007","İri Teneke");
+    if(n.includes("kuru sele"))return reportProduct("P017","Kuru Sele");
+    if(n.includes("kalamata"))return reportProduct("P019","Kalamata");
+    if(n.includes("ezmesi"))return reportProduct("P020","Zeytin Ezmesi");
+    if(n.includes("ceviz"))return reportProduct("P035","Ceviz");
+    if(n.includes("badem"))return reportProduct("P036","Badem");
+    if(n.includes("kayisi"))return reportProduct("P039","Kayısı");
+    if(n.includes("incir"))return reportProduct("P040","İncir");
+    if(n.includes("yaprak"))return reportProduct("R008","Yaprak");
+    if(n.includes("siyah")&&n.includes("zeytin"))return reportProduct("R011","Siyah Zeytin · Fiyatı Belirsiz");
+    return null;
+  }
+  function explicitQuantity(line,index,match){
+    const markerText=normalizeProductText(match[2]||"");
+    if(/^3\s*(?:lu|li)/.test(markerText)){
+      const prefix=line.slice(0,index).match(/(?:^|\s)(\d+)\s*(?:adet|parca|kova|bidon|paket|x|×)\s*$/i);
+      return prefix?Math.max(1,Number(prefix[1])||1):1;
+    }
+    if(match[1])return Math.max(1,Number(match[1])||1);
+    const before=line.slice(0,index).match(/(?:^|\s)(\d+)\s*(?:adet|parca|kova|bidon|paket|x|×)\s*$/i);
+    if(before)return Math.max(1,Number(before[1])||1);
+    const after=line.slice(index+match[0].length).match(/^\s*(?:x|×)\s*(\d+)/i);
+    return after?Math.max(1,Number(after[1])||1):1;
+  }
+  function leadingQuantity(line){
+    const m=String(line).match(/^\s*(\d+)\s*(?:adet|parça|parca|kova|bidon|paket|teneke|x|×)\s+/i);
+    if(m)return Math.max(1,Number(m[1])||1);
+    const simple=String(line).match(/^\s*(\d+)\s+(?=(?:eko|eco|hiper|hipper|biberli|kirma)\b)/i);
+    return simple?Math.max(1,Number(simple[1])||1):1;
+  }
+  function itemsForOrder(order){
+    const items=[];
+    for(const rawLine of productLines(order.urun_bilgisi)){
+      const line=rawLine.replace(/^[\[\]"']+|[\[\]"']+$/g,"").trim();
+      // 230/260 gibi kalibreler ürün adedi değildir. Konumları koru.
+      const quantityLine=line.replace(/\b\d{3}\s*[/–-]\s*\d{3}\b|\b(?:201|230|260|290|320|350|380)\b(?!\s*(?:adet|parça|parca|kova|bidon|paket|x|×))/gi,token=>" ".repeat(token.length));
+      const markers=[...quantityLine.matchAll(productMarker)];productMarker.lastIndex=0;
+      if(markers.length>1&&markers.every(m=>normalizeProductText(m[2]).includes("uzum"))){items.push({item:reportProduct("R002","Üzüm"),qty:leadingQuantity(line),raw:line});continue;}
+      if(markers.length>1){
+        for(const m of markers){const item=markerProduct(m[2],line);if(item)items.push({item,qty:explicitQuantity(quantityLine,m.index,m)});}
+        continue;
+      }
+      const item=classifyProductLine(line);
+      if(item){const m=markers[0];items.push({item,qty:Math.max(leadingQuantity(quantityLine),m?explicitQuantity(quantityLine,m.index,m):1),raw:line});}
+      else if(line)items.push({item:null,qty:leadingQuantity(line),raw:line});
+    }
+    const ambiguous=items.filter(x=>x.item?.code==="R011");
+    if(ambiguous.length===1&&items.length===1){
+      const amount=parseAmount(order.toplam_tutar),prices=[{amount:1100,item:reportProduct("P025","Eko")},{amount:1300,item:reportProduct("P026","Hiper")},{amount:1500,item:reportProduct("R004","Tuzsuz Siyah Zeytin")}];
+      const price=prices.find(x=>amount>0&&Number.isInteger(amount/x.amount));
+      if(price){ambiguous[0].item=price.item;ambiguous[0].qty=Math.max(ambiguous[0].qty,amount/price.amount);}
+    }
+    for(const row of ambiguous)if(row.item?.code==="R011"){row.item=null;row.raw=row.raw||"Kampanyalı siyah zeytin";}
+    return items;
+  }
+  function renderProductSummary(products,unmatched){
+    const table=document.getElementById("productSummary"),rows=[...products].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"tr"));
+    table.innerHTML=rows.length?`<table class="report-product-table"><thead><tr><th>Ürün</th><th>Adet</th></tr></thead><tbody>${rows.map(([name,count])=>`<tr><td>${escapeReport(name)}</td><td>${count.toLocaleString("tr-TR")}</td></tr>`).join("")}</tbody></table>`:"<p>Ürün eşleşmesi yok.</p>";
+    const unknown=document.getElementById("unmatchedProductSummary"),items=[...unmatched.values()].sort((a,b)=>b.qty-a.qty||a.raw.localeCompare(b.raw,"tr"));
+    unknown.parentElement.hidden=!items.length;
+    unknown.innerHTML=items.length?`<p>Bu yazımlar sayımdan düşmedi; ürün eşlemesi tamamlanana kadar burada ayrı görünür.</p><table class="report-product-table"><thead><tr><th>Siparişteki yazım</th><th>Adet</th></tr></thead><tbody>${items.slice(0,100).map(x=>`<tr><td>${escapeReport(x.raw)}</td><td>${x.qty.toLocaleString("tr-TR")}</td></tr>`).join("")}</tbody></table>`:"";
+  }
+  function reportParcels(value) {
+    const text=String(value??"").trim();
+    return /^[0-9]{1,9}$/.test(text)?Number(text):0;
+  }
+  const weekdayNames=["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
+  function aggregateReport(rows) {
+    const daily=new Map(),dailyParcels=new Map(),people=new Map(),products=new Map(),unmatchedProducts=new Map(),statuses=new Map(),cities=new Map(),amounts=new Map(),parcels=new Map(),revenue=new Map();
+    const weekdayOrders=new Map(weekdayNames.map(day=>[day,0])),weekdayParcels=new Map(weekdayNames.map(day=>[day,0])),weekdayRevenue=new Map(weekdayNames.map(day=>[day,0]));
+    const add=(map,key,n=1)=>map.set(key,(map.get(key)||0)+n);
+    for(const r of rows){
+      const day=String(r.tarih||"").slice(0,10);
+      const date=/^\d{4}-\d{2}-\d{2}$/.test(day)?new Date(day+"T12:00:00"):null;
+      const weekday=date&&!Number.isNaN(date.getTime())?weekdayNames[(date.getDay()+6)%7]:null;
+      if(day){add(daily,day);add(dailyParcels,day,reportParcels(r.kargo_adet));}
+      if(weekday){add(weekdayOrders,weekday);add(weekdayParcels,weekday,reportParcels(r.kargo_adet));}
+      const person=takerLabel(r);
+      add(people,person);
+      add(parcels,person,reportParcels(r.kargo_adet));
+      add(revenue,person,0);
+      const status=r.isDelivered||Number(r.shipmentStatusCode)===5?"Teslim edildi":r.kargo_durumu||"Tanımsız";
+      add(statuses,status);
+      if(r.sehir)add(cities,String(r.sehir).trim().toLocaleUpperCase("tr-TR"));
+      if(r.kargo_durumu==="İptal")continue;
+      const orderAmount=parseAmount(r.toplam_tutar);
+      add(revenue,person,orderAmount);
+      if(weekday)add(weekdayRevenue,weekday,orderAmount);
+      if(day)add(amounts,day,orderAmount);
+      for(const row of itemsForOrder(r)){
+        const qty=Math.max(1,Number(row.qty)||1);
+        if(row.item)add(products,row.item.name,qty);
+        else {const key=normalizeProductText(row.raw);if(key){const current=unmatchedProducts.get(key)||{raw:row.raw,qty:0};current.qty+=qty;unmatchedProducts.set(key,current);}}
+      }
+    }
+    return {daily,dailyParcels,people,products,unmatchedProducts,statuses,cities,amounts,parcels,revenue,weekdayOrders,weekdayParcels,weekdayRevenue};
+  }
+  function ensureChartLibrary(){
+    if(window.Chart)return Promise.resolve();
+    if(!chartLoader)chartLoader=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src="https://cdn.jsdelivr.net/npm/chart.js";
+      script.onload=resolve;script.onerror=()=>{chartLoader=null;script.remove();reject(new Error("Grafik kütüphanesi yüklenemedi."));};
+      document.head.append(script);
+    });
+    return chartLoader;
+  }
+  async function drawReportChart(canvas){
+    const revision=chartRevision;
+    if(!chartSpecs.has(canvas.id)||chartInstances.has(canvas.id))return;
+    try{
+      await ensureChartLibrary();
+      Chart.defaults.color="#b7c8ae";
+      Chart.defaults.borderColor="#3a5140";
+      if(revision!==chartRevision||chartInstances.has(canvas.id))return;
+      const spec=chartSpecs.get(canvas.id);if(!spec)return;
+      chartInstances.set(canvas.id,new Chart(canvas,spec));
+    }catch(error){console.error(error);canvas.parentElement.dataset.chartError="Grafik yüklenemedi. Sayfayı yenileyin.";}
+  }
+  const chartObserver="IntersectionObserver" in window ? new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting)drawReportChart(entry.target);
+  },{rootMargin:"120px"}) : null;
+  const chartColors=["#56866b","#c9a456","#7096b4","#ab8bbc","#dba09a","#82a9a2","#8e94bd","#b4aa77"];
+  function buildCharts(rows){
+    chartRevision++;
+    for(const chart of chartInstances.values())chart.destroy();
+    chartInstances.clear();chartSpecs.clear();
+    const data=aggregateReport(rows);
+    document.getElementById("peopleSummary").innerHTML=[...data.people].sort((a,b)=>(data.revenue.get(b[0])-data.revenue.get(a[0]))||a[0].localeCompare(b[0],"tr")).map(([person,count])=>`<tr><td>${escapeReport(person)}</td><td>${count.toLocaleString("tr-TR")}</td><td>${data.parcels.get(person).toLocaleString("tr-TR")}</td><td>${data.revenue.get(person).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`).join("")||'<tr><td colspan="4">Kayıt yok</td></tr>';
+    document.getElementById("weekdaySummary").innerHTML=weekdayNames.map(day=>`<tr><td>${day}</td><td>${data.weekdayOrders.get(day).toLocaleString("tr-TR")}</td><td>${data.weekdayParcels.get(day).toLocaleString("tr-TR")}</td><td>${data.weekdayRevenue.get(day).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`).join("");
+    const make=(id,map,label,type="bar",top=false,limit=10)=>{
+      const entries=top?[...map].sort((a,b)=>b[1]-a[1]).slice(0,limit):[...map].sort((a,b)=>a[0].localeCompare(b[0],"tr"));
+      chartSpecs.set(id,{type,data:{labels:entries.map(x=>x[0]),datasets:[{label,data:entries.map(x=>x[1]),backgroundColor:type==="line"?"#56866b22":chartColors,borderColor:type==="line"?"#56866b":chartColors,borderWidth:2,tension:.2}]},
+        options:{responsive:true,maintainAspectRatio:false,animation:false,normalized:true,
+          indexAxis:top?"y":"x",plugins:{legend:{display:type==="doughnut"}},
+          ...(type==="doughnut"?{}:{scales:{[top?"x":"y"]:{beginAtZero:true}}})}});
+    };
+    make("dailyChart",data.daily,"Sipariş sayısı","line");
+    const dailyChart=chartSpecs.get("dailyChart");
+    dailyChart.data.datasets.push({label:"Parça sayısı",data:dailyChart.data.labels.map(day=>data.dailyParcels.get(day)||0),backgroundColor:"#c9a45622",borderColor:"#c9a456",borderWidth:2,tension:.2});
+    dailyChart.options.plugins.legend.display=true;
+    dailyChart.options.interaction={mode:"index",intersect:false};
+    dailyChart.options.scales.y.ticks={precision:0};
+    make("salesByTel",data.people,"Sipariş sayısı","bar",true,Infinity);
+    const personChart=chartSpecs.get("salesByTel");
+    personChart.data.datasets[0].backgroundColor="#56866b";
+    personChart.data.datasets.push({label:"Parça adedi",data:personChart.data.labels.map(person=>data.parcels.get(person)||0),backgroundColor:"#c9a456",borderColor:"#c9a456",borderWidth:2});
+    personChart.options.plugins.legend.display=true;
+    personChart.options.scales.x.ticks={precision:0};
+    make("weekdayChart",data.weekdayOrders,"Sipariş sayısı");
+    const weekdayChart=chartSpecs.get("weekdayChart");
+    weekdayChart.data.datasets.push({label:"Parça sayısı",data:weekdayChart.data.labels.map(day=>data.weekdayParcels.get(day)||0),backgroundColor:"#c9a456",borderColor:"#c9a456",borderWidth:2});
+    weekdayChart.options.plugins.legend.display=true;
+    weekdayChart.options.scales.y.ticks={precision:0};
+    make("revenueByPerson",data.revenue,"Ciro (TL)","bar",true,Infinity);
+    const revenueChart=chartSpecs.get("revenueByPerson");
+    const money=value=>Number(value).toLocaleString("tr-TR",{style:"currency",currency:"TRY"});
+    revenueChart.options.plugins.tooltip={callbacks:{label:context=>"Ciro: "+money(context.parsed.x)}};
+    revenueChart.options.scales.x.ticks={callback:money};
+    for(const id of ["salesByTel","revenueByPerson"])document.getElementById(id).parentElement.style.height=Math.max(300,data.people.size*56)+"px";
+    make("productChart",data.products,"Ürün adedi","bar",true);
+    const productChart=chartSpecs.get("productChart");
+    productChart.options.scales.x.ticks={precision:0};
+    productChart.plugins=[{
+      id:"productUnitLabels",
+      afterDatasetsDraw(chart){
+        const {ctx,width}=chart;
+        ctx.save();
+        ctx.font="bold 12px system-ui, sans-serif";
+        ctx.textAlign="center";
+        ctx.textBaseline="middle";
+        chart.getDatasetMeta(0).data.forEach((bar,i)=>{
+          const label=chart.data.datasets[0].data[i].toLocaleString("tr-TR");
+          const w=Math.ceil(ctx.measureText(label).width)+10;
+          const inside=bar.x-bar.base>=w+8;
+          const left=Math.min(width-w-2,inside?bar.x-w-4:bar.x+3);
+          const height=Math.min(17,bar.height);
+          ctx.fillStyle="rgba(255,255,255,.94)";
+          ctx.fillRect(left,bar.y-height/2,w,height);
+          ctx.fillStyle="#193c30";
+          ctx.fillText(label,left+w/2,bar.y+0.5);
+        });
+        ctx.restore();
+      }
+    }];
+    renderProductSummary(data.products,data.unmatchedProducts);
+    make("statusChart",data.statuses,"Sipariş sayısı","doughnut");
+    make("cityChart",data.cities,"Sipariş sayısı","bar",true);
+    make("amountChart",data.amounts,"Sipariş tutarı (TL)","line");
+    for(const id of chartSpecs.keys()){
+      const canvas=document.getElementById(id);
+      if(chartObserver)chartObserver.observe(canvas);
+      if(!chartObserver||canvas.getBoundingClientRect().top<window.innerHeight+120)drawReportChart(canvas);
+    }
+  }
+
+  /* ==============================
+        EXCEL EXPORT
+  ============================== */
+  function exportExcel(){
+    if(!lastRows.length){ alert("Dışa aktarılacak veri yok"); return; }
+
+    const headers = ["No","İsim","Parça adedi","Tutar","Durum","Tarih","Sipariş Alan"];
+
+    const rows = lastRows.map(r=>[
+      r.siparis_no, r.ad_soyad, reportParcels(r.kargo_adet), r.toplam_tutar,
+      r.kargo_durumu, (r.tarih||"").substring(0,19),
+      takerLabel(r)
+    ]);
+
+    const tableHtml = `
+      <table>
+        <thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead>
+        <tbody>
+          ${rows.map(row=>`<tr>${row.map(cell=>`<td>${escapeReport(cell)}</td>`).join("")}</tr>`).join("")}
+        </tbody>
+      </table>
+    `;
+
+    const blob = new Blob(["\ufeff" + tableHtml], { type:"application/vnd.ms-excel" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "rapor.xls";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
+
+/* ============================== 
+   GLOBAL EXPORT
+============================== */
+window.loadReport = loadReport;
+window.exportExcel = exportExcel;
+
+
+/* ==============================
+   BAŞLANGIÇTA BU AYIN RAPORU
+============================== */
+
+function formatDate(date){
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+
+  return `${y}-${m}-${d}`;
+}
+
+const today = new Date();
+
+// Bu ayın 1. günü
+const firstDay = new Date(
+  today.getFullYear(),
+  today.getMonth(),
+  1
+);
+
+// Tarih kutularını otomatik doldur
+document.getElementById("startDate").value = formatDate(firstDay);
+document.getElementById("endDate").value = formatDate(today);
+
+// Bu ayın raporunu otomatik getir
+loadReport();
+
+})();
+
+function toggleMenu(){
+  document.querySelector(".sidebar").classList.toggle("open");
+}
+
+document.addEventListener("click", e=>{
+  const sidebar = document.querySelector(".sidebar");
+  const btn = document.querySelector(".mobile-menu-btn");
+  if(!sidebar.classList.contains("open")) return;
+  if(sidebar.contains(e.target) || btn.contains(e.target)) return;
+  sidebar.classList.remove("open");
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+
+
+
+  <title>Sipariş Operasyon</title>
+
+  <!-- ✔ FAVICON DÜZELTİLDİ -->
+
+
+  <!-- ✔ CONFIG ÖNCE GELMEK ZORUNDA -->
+  <script src="config.js?v=20261014-cargo-separate-34"></script>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="style.css?v=20261209-return-order-markers-4" />
+
+  <style>
+    .btn-mini{
+      display:inline-block;
+      padding:4px 8px;
+      font-size:12px;
+      border:none;
+      background:#0d6efd;
+      color:#fff;
+      border-radius:6px;
+      margin-left:6px;
+    }
+  </style>
+
+<script src="cargo-weights.js?v=20261014-cargo-first-35"></script>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/siparis-operasyon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/siparis-operasyon-192.png">
+  <meta name="application-name" content="Sipariş Operasyon">
+  <meta name="theme-color" content="#142219">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sipariş Operasyon">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="/install-app.css?v=20261016-pwa-52">
+  <script src="/install-app.js?v=20261204-cargo-stepper-1" defer></script>
+  <script src="mobile-navigation.js?v=20261025-label-cancel-115" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261121-web-orders-94">
+<link rel="stylesheet" href="order-receipts.css">
+<link rel="stylesheet" href="shipping-approval.css?v=20261102-shipping-approval-132">
+<link rel="stylesheet" href="order-split.css?v=20261022-split-group-104">
+<link rel="stylesheet" href="viewport-lock.css?v=20261025-fixed-screen-1">
+<script src="viewport-lock.js?v=20261025-fixed-screen-1"></script>
+
+  <style>
+    #bulkLabelTools { width:100%; min-width:0; margin:14px 0 12px; }
+    #bulkLabelTools[hidden] { display:none !important; }
+    #bulkLabelTools .bulk-label-actions { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+    #bulkLabelErrors { margin:10px 4px; font-size:13px; }
+    #bulkLabelTools .bulk-label-print { height:100%; min-width:0; }
+    #bulkLabelTools .bulk-label-print {
+      display:flex; align-items:center; justify-content:center; gap:12px;
+      width:100%; max-width:100%; min-height:54px; box-sizing:border-box;
+      padding:14px 20px; border:1px solid rgba(255,255,255,.68); border-radius:14px;
+      color:#263440; background:linear-gradient(135deg,rgba(248,250,252,.92),rgba(185,198,210,.72) 52%,rgba(232,237,243,.88));
+      -webkit-backdrop-filter:blur(16px) saturate(125%); backdrop-filter:blur(16px) saturate(125%);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(112,127,145,.14),0 5px 16px rgba(0,0,0,.12);
+      line-height:1.4; font-family:inherit; font-size:14px; font-weight:600;
+      text-align:center; cursor:pointer; transition:background .15s,box-shadow .15s;
+    }
+    #bulkLabelTools .bulk-label-print svg { width:22px; height:22px; flex:0 0 22px; }
+    #bulkLabelTools .bulk-label-print span { min-width:0; overflow-wrap:anywhere; }
+    #bulkLabelTools .bulk-label-print:hover:not(:disabled) { background:linear-gradient(135deg,#fff,rgba(207,218,229,.9),rgba(244,247,250,.96)); box-shadow:inset 0 1px 0 #fff,0 6px 20px rgba(0,0,0,.16); }
+    #bulkLabelTools .bulk-label-print:focus-visible { outline:3px solid #93b9da; outline-offset:3px; }
+    #bulkLabelTools .bulk-label-print:disabled { opacity:.62; cursor:wait; }
+    #bulkLabelStatus { margin:8px 4px 0; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+    #bulkLabelStatus:empty { display:none; }
+    @media(max-width:600px) {
+      #bulkLabelTools .bulk-label-print { min-height:52px; padding:12px 6px; gap:6px; font-size:12px; border-radius:12px; }
+    }
+    @media(prefers-reduced-motion:reduce) { #bulkLabelTools .bulk-label-print { transition:none; } }
+  </style>
+  <link rel="stylesheet" href="operations-layout.css?v=20261105-heading-fit">
+<style>
+#priceListDialog { width:min(52rem,calc(100vw - 12px)); box-sizing:border-box; color-scheme:dark; background:var(--ui-paper); color:var(--ui-ink); border-color:var(--ui-line); }
+#priceListDialog .price-list-toolbar { justify-content:flex-end; }
+#priceListDialog .price-list-rows { display:block; }
+#priceListDialog .price-columns, #priceListDialog .price-list-row fieldset {
+ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.5fr) minmax(0,.5fr) auto; gap:8px; align-items:start; padding:8px; margin:0; border:0; border-radius:0;
+}
+#priceListDialog .price-columns { font-size:13px; font-weight:700; color:var(--ui-accent-ink); background:var(--ui-surface); }
+#priceListDialog .price-columns span:last-child { width:70px; }
+#priceListDialog .price-list-row { padding:0; margin:0; border:0; background:var(--ui-paper); border-bottom:1px solid var(--ui-line-soft); border-radius:0; }
+#priceListDialog .price-list-row fieldset { background:var(--ui-paper); }
+#priceListDialog h2 { color:var(--ui-ink); }
+#priceListDialog p, #priceListDialog label { color:var(--ui-muted); }
+#priceListDialog .price-list-toolbar button, #priceListDialog > form button, #priceListDialog [data-prices] > button { background:var(--ui-surface); color:var(--ui-accent-ink); border-color:var(--ui-accent-line); }
+#priceListDialog :focus-visible { outline:2px solid var(--ui-accent); outline-offset:2px; }
+#priceListDialog .row-product { min-width:0; }
+#priceListDialog summary { padding:8px 0; cursor:pointer; font-weight:650; overflow-wrap:anywhere; color:var(--ui-ink); }
+#priceListDialog .row-product label { margin:.5em 0; }
+#priceListDialog input:not([type=checkbox]) { min-width:0; width:100%; box-sizing:border-box; padding:6px; min-height:36px; color:var(--ui-ink)!important; -webkit-text-fill-color:var(--ui-ink); background:var(--ui-inset)!important; border:1px solid var(--ui-line); }
+#priceListDialog input[type=checkbox] { width:auto; }
+#priceListDialog .price-list-row button { min-height:36px; width:70px; padding:6px; margin:0; color:var(--ui-primary-ink); background:var(--ui-primary); border-color:var(--ui-accent); }
+#priceListDialog [role=status] { grid-column:1/-1; margin:0; }
+#priceListDialog [role=status]:empty { display:none; }
+@media(max-width:480px){#priceListDialog {padding:10px;} #priceListDialog .price-columns,#priceListDialog .price-list-row fieldset {gap:4px;padding:6px 2px;} #priceListDialog .price-list-row button,#priceListDialog .price-columns span:last-child {width:55px;font-size:12px;} }
+</style>
+
+  <style>
+    .orders-page .dhl-login-panel {
+      margin-top:auto; padding:8px; border:1px solid rgba(255,255,255,.2);
+      border-radius:9px; background:rgba(255,255,255,.06); flex-shrink:0;
+    }
+    .orders-page .dhl-login-form[hidden] { display:none!important; }
+    .orders-page .dhl-login-form label { display:block; margin:7px 0 3px; color:#e7edf1; font-size:12px; }
+    .orders-page .dhl-login-form input {
+      display:block; box-sizing:border-box; width:100%; min-width:0; height:34px; padding:6px 8px;
+      border:1px solid #9aa8b2; border-radius:6px; background:#fff; color:#17232b; font-family:inherit; font-size:13px;
+    }
+    .orders-page .dhl-login-form input:disabled { opacity:.75; background:#e6eee8; }
+    .orders-page .dhl-login-form button {
+      width:100%; min-height:34px; margin-top:9px; border:0; border-radius:7px;
+      background:#e3b742; color:#202719; font-size:13px; font-weight:700; cursor:pointer;
+    }
+    .orders-page .dhl-login-form button:disabled { opacity:.65; cursor:default; }
+    .orders-page .dhl-login-form p { margin:7px 0 0; font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+    .orders-page .dhl-login-form [data-state="success"] { color:#91efaa; }
+    .orders-page .dhl-login-form [data-state="error"] { color:#ffb1b1; }
+    .orders-page .dhl-login-toggle {
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      width:100%; min-height:30px; margin:0; padding:4px 2px; border:0; background:transparent;
+      color:#fff; font-family:inherit; font-size:13px; font-weight:600; line-height:1.25; text-align:left; cursor:pointer;
+    }
+    .orders-page .dhl-login-arrow { display:inline-block; color:#e3b742; font-size:22px; line-height:1; transition:transform .16s ease; }
+    .orders-page .dhl-login-toggle[aria-expanded="true"] .dhl-login-arrow { transform:rotate(-90deg); }
+    .orders-page .dhl-login-toggle:focus-visible { outline:2px solid #e3b742; outline-offset:2px; }
+    .orders-page .sidebar > .dhl-login-panel + .btn-logout { margin-top:8px; }
+    @media(max-height:680px) {
+      .orders-page .sidebar { overflow-y:auto; }
+      .orders-page .sidebar > .dhl-login-panel { margin-top:18px; }
+    }
+  </style>
+
+</head>
+
+<body class="orders-page">
+
+  <!-- MOBİL MENÜ -->
+  <button type="button" class="mobile-menu-btn" onclick="toggleMenu()" aria-label="Menüyü aç veya kapat">☰</button>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <img id="brandLogo" class="sidebar-logo" alt="Logo">
+      <div id="brandTitle" class="sidebar-title"></div>
+    </div>
+
+    <ul class="menu">
+      <li id="tab_bekleyen"   class="active" onclick="setTab('bekleyen')">Bekleyen</li>
+      <li id="tab_kargolandi" onclick="setTab('kargolandi')">Kargolandı</li>
+      <li id="tab_tamamlandi" onclick="setTab('tamamlandi')">Tamamlananlar</li>
+      <li id="tab_iade" onclick="setTab('iade')">İade</li>
+      <li id="tab_sorunlu"    onclick="setTab('sorunlu')">Sorunlu</li>
+      <li id="tab_web" hidden onclick="setTab('web')">Web Siparişleri</li>
+      <li class="menu-more">
+        <details id="sidebarMore">
+          <summary>Diğer işlemler <span class="menu-more-arrow" aria-hidden="true"></span></summary>
+          <ul class="menu-subitems">
+            <li id="tab_iptal" onclick="setTab('iptal')">İptal</li>
+            <li onclick="window.location='rapor.html'">Raporlar</li>
+            <li onclick="window.location='etiket-tasarim.html'">Etiket Tasarımı</li>
+            <li id="shipmentQueryMenu" hidden onclick="window.location='gonderi-sorgulama.html'">Gönderi Sorgulama</li>
+            <li id="takerSettingsMenu" hidden onclick="openOrderTakerSettings()">Telefon / Kişi Tanımları</li>
+            <li id="priceListMenu" hidden><button type="button">Fiyat listemiz</button></li>
+          </ul>
+        </details>
+      </li>
+    </ul>
+
+    <button id="installAppBtn" type="button" hidden><img src="/icons/siparis-operasyon-192.png" alt="">Ana Ekrana Ekle</button>
+
+    <section id="dhlLoginPanel" class="dhl-login-panel">
+      <div id="dhlLoginForm" class="dhl-login-form" hidden>
+        <label for="dhlUsername">Kullanıcı adı</label>
+        <input id="dhlUsername" name="dhlUsername" type="text" autocomplete="username" placeholder="Kullanıcı adı">
+        <label for="dhlPassword">Şifre</label>
+        <input id="dhlPassword" name="dhlPassword" type="password" autocomplete="current-password" placeholder="Şifre">
+        <button id="dhlSaveCredentials" type="button">Kaydet</button>
+        <p id="dhlLoginStatus" role="status" aria-live="polite">DHL bağlantısı kontrol ediliyor…</p>
+      </div>
+      <button id="dhlLoginToggle" class="dhl-login-toggle" type="button" aria-expanded="false" aria-controls="dhlLoginForm">
+        <span>DHL Giriş Yap</span><span class="dhl-login-arrow" aria-hidden="true">›</span>
+      </button>
+    </section>
+    <button class="btn-logout" type="button" onclick="logout()">Çıkış Yap</button>
+  </aside>
+
+
+
+  <!-- ANA İÇERİK -->
+  <main class="content-area">
+    <header class="page-header"><div><h1 id="pageTitle">Bekleyen Siparişler</h1><p id="listSummary" role="status" aria-live="polite">Siparişler yükleniyor…</p></div><div class="page-header-actions"><button class="btn-refresh" type="button" onclick="clearSearch()" aria-label="Listeyi yenile" title="Listeyi yenile">↻ Yenile</button></div></header>
+    <section class="top-bar search-slot order-search-top" aria-label="Sipariş arama">
+      <input id="searchInput" type="search" aria-label="Tüm siparişlerde ara" placeholder="Tüm siparişlerde ara" autocomplete="off" enterkeyhint="search" />
+      <input id="tabSearchInput" type="search" aria-label="Sekmede ara" placeholder="Bu sekmede ara" autocomplete="off" enterkeyhint="search" />
+    </section>
+
+
+
+
+    <section id="operationCounters" class="operation-counters" aria-label="Operasyon özeti" aria-busy="true">
+      <button type="button" class="operation-card operation-card--prepare" data-operation="prepare" aria-pressed="false" onclick="openOperationQueue('prepare')"><span>Bekleyen</span><div class="handover-count"><strong data-operation-count="prepare">…</strong><small data-operation-parcels="prepare">… parça</small></div><small>Bekleyen siparişler</small></button>
+      <button type="button" class="operation-card operation-card--label" data-operation="label" aria-pressed="false" onclick="openOperationQueue('label')"><span>Etiket bekleyen</span><div class="handover-count"><strong data-operation-count="label">…</strong><small data-operation-parcels="label">… parça</small></div><small>Etiketi oluşmayan / hiç yazdırılmayan</small></button>
+      <button type="button" class="operation-card operation-card--handover" data-operation="handover" aria-pressed="false" onclick="openOperationQueue('handover')"><span>DHL teslim alımı bekleyen</span><div class="handover-count"><strong data-operation-count="handover">…</strong><small data-operation-parcels="handover">… parça</small></div><small>Etiketi hazır, çıkış bekliyor</small></button>
+      <button type="button" class="operation-card operation-card--attention" data-operation="attention" aria-pressed="false" onclick="openOperationQueue('attention')"><span>Müdahale gereken</span><div class="handover-count"><strong data-operation-count="attention">…</strong><small data-operation-parcels="attention">… parça</small></div><small>Teslim edilemedi / destek gerekiyor</small></button>
+      <button type="button" class="operation-card operation-card--receipt compact-receipt" data-operation="receipt" aria-pressed="false" onclick="openOperationQueue('receipt')"><span>Dekont / Onay bekleyenler</span><strong data-operation-count="receipt">…</strong><small data-operation-parcels="receipt" hidden>… parça</small></button>
+      <button id="scanLabelBtn" class="label-scan-launch compact-scan" type="button" disabled aria-label="Kamerayla etiket okut">📷 Kamera Okut</button>
+    </section>
+
+
+
+    <section id="cargoTools" class="cargo-tools" hidden aria-label="Kargo işlemleri">
+      <div class="cargo-tool-buttons">
+        <button id="refreshCargoBtn" class="btn-primary" type="button" onclick="refreshCargoMovements()" aria-label="Kargo Hareketlerini Güncelle" title="Kargo Hareketlerini Güncelle">Hareketleri Güncelle</button>
+        <button id="connectCargoBtn" class="btn-secondary" type="button" onclick="connectCargo()" aria-label="DHL Bağlantısını Kontrol Et" title="DHL Bağlantısını Kontrol Et">DHL Bağlantısı</button>
+      </div>
+      <p id="cargoSyncStatus" role="status" aria-live="polite">Canlı DHL gönderilerinin durumları ve hareketleri güncellenir.</p>
+      <div class="cargo-legend" role="group" aria-label="Kargo sürecine göre filtrele"><button type="button" class="cargo-status cargo-status--all" data-cargo-filter="all" aria-pressed="true" onclick="filterCargo('all')">Tümü</button><button type="button" class="cargo-status cargo-status--created" data-cargo-filter="created" aria-pressed="false" onclick="filterCargo('created')">Hazırlandı</button><button type="button" class="cargo-status cargo-status--transit" data-cargo-filter="transit" aria-pressed="false" onclick="filterCargo('transit')">Yolda</button><button type="button" class="cargo-status cargo-status--delivery" data-cargo-filter="delivery" aria-pressed="false" onclick="filterCargo('delivery')">Dağıtımda</button><button type="button" class="cargo-status cargo-status--delivered" data-cargo-filter="delivered" aria-pressed="false" onclick="filterCargo('delivered')">Teslim edildi</button><button type="button" class="cargo-status cargo-status--problem" data-cargo-filter="problem" aria-pressed="false" onclick="filterCargo('problem')">Sorun</button><button type="button" class="cargo-status cargo-status--return" data-cargo-filter="return" aria-pressed="false" onclick="filterCargo('return')">Geri Geliyor</button></div>
+    </section>
+    <section id="bulkLabelTools" hidden>
+      <div class="bulk-label-actions">
+        <button id="bulkLabelCreateBtn" class="bulk-label-print" type="button" onclick="createAllMissingLabels()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Tamamına etiket oluştur</span></button>
+        <button id="bulkLabelPrintBtn" class="bulk-label-print" type="button" onclick="printAllUnprintedLabels()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/><path d="M16 11h1"/></svg><span>Yazdırılmamışları yazdır</span></button>
+      </div>
+      <p id="bulkLabelStatus" role="status" aria-live="polite"></p>
+      <details id="bulkLabelErrors" hidden></details>
+    </section>
+
+    <div class="table-wrapper" tabindex="0" aria-label="Sipariş listesi">
+      <table class="orders-table">
+        <thead>
+          <tr id="ordersHeadRow">
+            <th>No</th>
+            <th>İsim</th>
+            <th>Ürün</th>
+            <th>Tutar</th>
+            <th>Durum</th>
+            <th>Kargo Kod</th>
+            <th>Aç / Sorgula</th>
+          </tr>
+        </thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+    </div>
+
+    <button id="loadMoreBtn" class="btn-load-more" onclick="loadMore()">Daha Fazla</button>
+    <button id="lastOrderBtn" class="btn-load-more" type="button" onclick="goToLastOrder(this)" style="display:none">Son siparişe git</button>
+
+  </main>
+
+
+
+  <!-- MODAL -->
+  <div id="orderModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle">
+    <div class="modal-content">
+
+      <button type="button" class="close" onclick="closeModal()" aria-label="Sipariş detayını kapat">&times;</button>
+      <h2 id="orderDetailTitle">Sipariş detayı <span>Operasyon bilgileri</span></h2>
+
+      <div id="orderDetails"></div>
+
+<div id="actionButtons" class="modal-btns">
+
+    <button id="btnCargo" class="btn-primary" onclick="sendToCargo()">Kargola</button>
+    <button id="btnBarcode" class="btn-primary" style="display:none;" onclick="printBarcode()">Etiket Oluştur / Yazdır</button>
+
+    <button class="btn-warning" onclick="enterEditMode()">Düzenle</button>
+
+    <!-- Fişi oluşturulmamış kargolar DHL'den geri çekilip Bekleyen'e alınabilir. -->
+    <!-- Kargoya verilmemiş normal sipariş iptali. -->
+    <button id="btnCancelOrder" type="button" class="btn-danger" onclick="openCancelForm()">İptal Et</button>
+
+    <!-- KAPAT (ALT SATIR) -->
+    <button class="btn-close" onclick="closeModal()">Kapat</button>
+
+</div>
+
+      <!-- Edit Butonları -->
+      <div id="editButtons" class="modal-btns" style="display:none;">
+        <button class="btn-secondary" onclick="saveEdit()">Kaydet</button>
+        <button class="btn-danger" onclick="cancelEdit()">Vazgeç</button>
+        <button class="btn-close" onclick="closeModal()">Kapat</button>
+      </div>
+
+      <!-- Geri Al -->
+      <div id="restoreButtons" class="modal-btns" style="display:none;">
+        <button class="btn-secondary" onclick="restoreOrder()">Geri Al</button>
+        <button class="btn-danger" onclick="deleteCanceledOrder()">Sil</button>
+        <button class="btn-close" onclick="closeModal()">Kapat</button>
+      </div>
+
+      <!-- İptal formu -->
+      <div id="cancelForm" style="display:none;margin-top:20px;">
+        <h3>İptal Nedeni</h3>
+        <textarea id="iptalInput" placeholder="Neden iptal ediliyor?"></textarea>
+        <div class="modal-btns">
+          <button class="btn-danger" onclick="confirmCancel()">İptal Et</button>
+          <button class="btn-close" onclick="cancelCancelForm()">Vazgeç</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="alertRoot"></div>
+
+
+  <!-- SUPABASE -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
+  <script>
+document.getElementById("orderModal").addEventListener("click", function(e){
+  const box = document.querySelector(".modal-content");
+  if (!box.contains(e.target)) closeModal();
+});
+</script>
+
+
+  <script src="order-split.js?v=20261022-split-group-104"></script>
+  <script src="customer-order-history.js?v=20261209-return-order-markers-102"></script>
+  <script src="shipping-approval.js?v=20261102-shipping-approval-132"></script>
+  <script src="order-receipts.js?v=20261105-delete-id-fix"></script>
+  <script src="order-invoices.js?v=20261105-isnet-vat"></script>
+  <script src="assets/pdf-lib.min.js"></script>
+  <script src="assets/fontkit.min.js"></script>
+  <script src="cargo-pdf-text.js?v=20261126-full-width-note"></script>
+  <dialog class="operation-dialog" id="priceListDialog" aria-labelledby="priceListTitle">
+    <form method="dialog"><button type="submit">Kapat</button></form>
+    <h2 id="priceListTitle">Fiyat listemiz</h2>
+    <p>Fiyatlar kova başınadır. Üst fiyat 1 kova, alt fiyat 10 kova için geçerlidir. Ara adetlerde kova başına fiyat, sipariş adedi arttıkça bu aralık içinde düşer.</p>
+    <div data-prices></div>
+  </dialog>
+
+  <script type="module">
+    try {
+      await window.waitConfig();
+      await import("./app.js?v=20261210-dhl-accordion-2");
+      document.getElementById("brandLogo").src = CONFIG.logo;
+      const brandTitle = document.getElementById("brandTitle");
+      const brandName = document.createElement("span");
+      brandName.className = "brand-name";
+      brandName.textContent = CONFIG.brandName.charAt(0).toLocaleUpperCase("tr-TR") + CONFIG.brandName.slice(1);
+      const brandCaption = document.createElement("span");
+      brandCaption.className = "brand-caption";
+      brandCaption.textContent = "Sipariş Sistemi";
+      brandTitle.replaceChildren(brandName, brandCaption);
+      await loadOrders(true);
+    } catch (error) { console.error("Başlatma hatası:", error); }
+  </script>
+    <!-- SAYFA İÇERİĞİ -->
+
+
+  <!-- 🔁 SERVICE WORKER AUTO UPDATE -->
+  <script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/service-worker.js").then(reg => {
+
+      reg.addEventListener("updatefound", () => {
+        const newWorker = reg.installing;
+        if (!newWorker) return;
+
+        newWorker.addEventListener("statechange", () => {
+          if (newWorker.state === "activated") {
+            if (navigator.serviceWorker.controller) {
+              console.log("🔄 Yeni sürüm aktif → yenileniyor");
+              location.reload();
+            }
+          }
+        });
+      });
+
+    });
+  }
+  </script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
